@@ -41,54 +41,6 @@ function ticketClipPath(width: number, height: number): string {
   ].join(' ')
 }
 
-function splitName(name: string, maxLines = 3): string[] {
-  const clean = name.trim().replace(/\s+/g, ' ').toUpperCase()
-  if (!clean) return []
-
-  const words = clean.split(' ')
-  if (words.length === 1) {
-    const chunkSize = Math.ceil(clean.length / maxLines)
-    return clean.length > 18
-      ? Array.from({ length: maxLines }, (_, index) => clean.slice(index * chunkSize, (index + 1) * chunkSize))
-        .filter(Boolean)
-      : [clean]
-  }
-
-  const lines: string[] = []
-  const targetLength = Math.ceil(clean.length / maxLines)
-  let currentLine = ''
-  for (const word of words) {
-    const candidate = currentLine ? `${currentLine} ${word}` : word
-    if (currentLine && candidate.length > targetLength && lines.length < maxLines - 1) {
-      lines.push(currentLine)
-      currentLine = word
-    } else {
-      currentLine = candidate
-    }
-  }
-  if (currentLine) lines.push(currentLine)
-  return lines
-}
-
-function fitNameScale(lines: string[], width: number): number {
-  if (lines.length === 0) return 1
-  const availableWidth = PERFORATION * width - 0.077 * width - 0.03 * width
-  const availableHeight = ((348 - 185) * VERTICAL_SCALE / REFERENCE_WIDTH - 0.02) * width
-  const fontSize = 64.79 * VERTICAL_SCALE / REFERENCE_WIDTH * width
-  const lineHeight = 65 * VERTICAL_SCALE / REFERENCE_WIDTH * width
-  const longestLine = Math.max(...lines.map((line) => line.length))
-  const characterWidth = 0.59 * fontSize
-
-  return Math.max(
-    0.2,
-    Math.min(
-      1,
-      availableWidth / Math.max(1, longestLine * characterWidth),
-      availableHeight / Math.max(1, lines.length * lineHeight),
-    ),
-  )
-}
-
 function usePrefersReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false)
 
@@ -119,8 +71,6 @@ export function AdmitOneTicket({
   const reducedMotion = usePrefersReducedMotion()
   const height = width / ASPECT_RATIO
   const perforation = PERFORATION * width
-  const lines = splitName(name)
-  const nameScale = fitNameScale(lines, width)
   const clipPath = `path('${ticketClipPath(width, height)}')`
 
   useEffect(() => {
@@ -213,11 +163,12 @@ export function AdmitOneTicket({
           style={{
             left: 57 / REFERENCE_WIDTH * width,
             top: 185 * VERTICAL_SCALE / REFERENCE_WIDTH * width,
-            fontSize: Math.max(12, 64.79 * VERTICAL_SCALE / REFERENCE_WIDTH * width * nameScale),
-            lineHeight: `${Math.max(13, 65 * VERTICAL_SCALE / REFERENCE_WIDTH * width * nameScale)}px`,
+            maxHeight: (348 - 185 - 8) * VERTICAL_SCALE / REFERENCE_WIDTH * width,
+            fontSize: 32 / REFERENCE_WIDTH * width,
+            lineHeight: `${34 / REFERENCE_WIDTH * width}px`,
           }}
         >
-          {lines.map((line, index) => <div key={`${line}-${index}`}>{line}</div>)}
+          {name}
         </div>
 
         <div

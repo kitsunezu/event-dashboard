@@ -721,10 +721,16 @@ button {
 }
 
 .admit-ticket__name {
+  display: -webkit-box;
   max-width: 64%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-family: var(--font-heading);
   font-weight: 780;
   letter-spacing: -0.01em;
+  text-transform: uppercase;
 }
 
 .admit-ticket__footer {

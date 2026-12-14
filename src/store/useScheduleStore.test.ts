@@ -414,4 +414,25 @@ describe('useScheduleStore schedule loading', () => {
       cachedUserId: 'B',
     })
   })
+
+  it('skips localStorage persistence when only transient state changes', () => {
+    const localStorage = {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    }
+    vi.stubGlobal('window', { localStorage })
+
+    try {
+      useScheduleStore.getState().selectEvent('store-1')
+      useScheduleStore.getState().setStatusMessage('Loading...')
+      useScheduleStore.setState({ loading: true, backgroundRefreshing: true, error: null })
+      expect(localStorage.setItem).not.toHaveBeenCalled()
+
+      useScheduleStore.getState().toggleTheme()
+      expect(localStorage.setItem).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

@@ -1,24 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef } from 'react'
 
 const TRACK_INSET = 8
 const MIN_THUMB_SIZE = 28
 const HIDE_DELAY = 700
 
-interface ScrollbarMetrics {
-  scrollable: boolean
-  thumbOffset: number
-  thumbSize: number
-}
-
-const INITIAL_METRICS: ScrollbarMetrics = {
-  scrollable: false,
-  thumbOffset: 0,
-  thumbSize: 0,
-}
-
 export function CustomScrollbar() {
-  const [metrics, setMetrics] = useState(INITIAL_METRICS)
-  const [scrolling, setScrolling] = useState(false)
+  const rootRef = useRef<HTMLDivElement | null>(null)
+  const thumbRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     let animationFrame: number | null = null
@@ -29,13 +17,18 @@ export function CustomScrollbar() {
 
       animationFrame = window.requestAnimationFrame(() => {
         animationFrame = null
+        const root = rootRef.current
+        const thumb = thumbRef.current
+        if (!root || !thumb) return
+
         const scrollingElement = document.scrollingElement ?? document.documentElement
         const viewportHeight = scrollingElement.clientHeight
         const scrollHeight = scrollingElement.scrollHeight
         const scrollRange = Math.max(0, scrollHeight - viewportHeight)
 
         if (scrollRange === 0) {
-          setMetrics(INITIAL_METRICS)
+          root.hidden = true
+          root.classList.remove('is-visible')
           return
         }
 
@@ -47,23 +40,28 @@ export function CustomScrollbar() {
         const scrollTop = Math.min(scrollRange, Math.max(0, scrollingElement.scrollTop))
         const thumbOffset = (trackHeight - thumbSize) * scrollTop / scrollRange
 
-        setMetrics({ scrollable: true, thumbOffset, thumbSize })
+        root.hidden = false
+        thumb.style.height = `${thumbSize}px`
+        thumb.style.transform = `translate3d(0, ${thumbOffset}px, 0)`
       })
     }
 
     const handleScroll = () => {
-      setScrolling(true)
+      const root = rootRef.current
+      if (root && !root.hidden) {
+        root.classList.add('is-visible')
+      }
       if (hideTimer !== undefined) window.clearTimeout(hideTimer)
       hideTimer = window.setTimeout(() => {
         hideTimer = undefined
-        setScrolling(false)
+        rootRef.current?.classList.remove('is-visible')
       }, HIDE_DELAY)
       updateMetrics()
     }
 
     updateMetrics()
     window.addEventListener('scroll', handleScroll, { passive: true })
-    window.addEventListener('resize', updateMetrics)
+    window.addEventListener('resize', updateMetrics, { passive: true })
 
     const resizeObserver = new ResizeObserver(updateMetrics)
     resizeObserver.observe(document.body)
@@ -77,21 +75,15 @@ export function CustomScrollbar() {
     }
   }, [])
 
-  if (!metrics.scrollable) return null
-
   return (
     <div
-      className={`custom-scrollbar${scrolling ? ' is-visible' : ''}`}
+      ref={rootRef}
+      className="custom-scrollbar"
       aria-hidden="true"
+      hidden
     >
       <div className="custom-scrollbar__track">
-        <div
-          className="custom-scrollbar__thumb"
-          style={{
-            height: `${metrics.thumbSize}px`,
-            transform: `translateY(${metrics.thumbOffset}px)`,
-          }}
-        />
+        <div ref={thumbRef} className="custom-scrollbar__thumb" />
       </div>
     </div>
   )

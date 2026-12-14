@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { memo, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import dayjs from 'dayjs'
 import {
   CalendarDays,
@@ -67,30 +67,42 @@ interface HeatmapProps {
   onSelectDay: (day: CalendarYearDay) => void
 }
 
-function CalendarHeatmap({ days, locale, eventCount, onSelectDay }: HeatmapProps) {
+const CalendarHeatmap = memo(function CalendarHeatmap({
+  days,
+  locale,
+  eventCount,
+  onSelectDay,
+}: HeatmapProps) {
   const dateLocale = intlLocales[locale]
-  const dateFormatter = new Intl.DateTimeFormat(intlLocales[locale], {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  })
-  const weekdayFormatter = new Intl.DateTimeFormat(dateLocale, { weekday: 'short' })
-  const monthFormatter = new Intl.DateTimeFormat(dateLocale, { month: 'short' })
-  const firstYearDay = days.find((day) => day.inCurrentYear)
-  const yearStart = firstYearDay ? dayjs(firstYearDay.dateKey).startOf('year') : dayjs().startOf('year')
-  const gridStart = dayjs(days[0]?.dateKey ?? yearStart)
-  const weekCount = Math.ceil(days.length / 7)
-  const weekdayLabels = Array.from(
-    { length: 7 },
-    (_, index) => weekdayFormatter.format(new Date(2026, 0, 4 + index)),
+  const dateFormatter = useMemo(
+    () => new Intl.DateTimeFormat(dateLocale, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }),
+    [dateLocale],
   )
-  const monthLabels = Array.from({ length: 12 }, (_, monthIndex) => {
-    const monthDate = yearStart.month(monthIndex).startOf('month')
-    return {
-      label: monthFormatter.format(monthDate.toDate()),
-      week: Math.floor(monthDate.diff(gridStart, 'day') / 7) + 1,
-    }
-  })
+  const weekdayLabels = useMemo(() => {
+    const weekdayFormatter = new Intl.DateTimeFormat(dateLocale, { weekday: 'short' })
+    return Array.from(
+      { length: 7 },
+      (_, index) => weekdayFormatter.format(new Date(2026, 0, 4 + index)),
+    )
+  }, [dateLocale])
+  const monthLabels = useMemo(() => {
+    const monthFormatter = new Intl.DateTimeFormat(dateLocale, { month: 'short' })
+    const firstYearDay = days.find((day) => day.inCurrentYear)
+    const yearStart = firstYearDay ? dayjs(firstYearDay.dateKey).startOf('year') : dayjs().startOf('year')
+    const gridStart = dayjs(days[0]?.dateKey ?? yearStart)
+    return Array.from({ length: 12 }, (_, monthIndex) => {
+      const monthDate = yearStart.month(monthIndex).startOf('month')
+      return {
+        label: monthFormatter.format(monthDate.toDate()),
+        week: Math.floor(monthDate.diff(gridStart, 'day') / 7) + 1,
+      }
+    })
+  }, [dateLocale, days])
+  const weekCount = Math.ceil(days.length / 7)
   const chartStyle = { '--heatmap-weeks': weekCount } as CSSProperties
 
   return (
@@ -151,7 +163,7 @@ function CalendarHeatmap({ days, locale, eventCount, onSelectDay }: HeatmapProps
       </div>
     </div>
   )
-}
+})
 
 export function CalendarView({ events, locale, onOpenEvent }: CalendarViewProps) {
   const copy = getUiCopy(locale)
@@ -162,17 +174,29 @@ export function CalendarView({ events, locale, onOpenEvent }: CalendarViewProps)
   const [calendarStyle, setCalendarStyle] = useState<CalendarStyle>('standard')
   const [heatmapDate, setHeatmapDate] = useState<string | null>(null)
   const [heatmapEventIndex, setHeatmapEventIndex] = useState(0)
-  const monthDate = dayjs(month)
+  const monthDate = useMemo(() => dayjs(month), [month])
   const year = monthDate.year()
-  const days = useMemo(() => buildCalendarDays(month, events), [events, month])
-  const yearDays = buildCalendarYearDays(year, events)
-  const monthCounts = buildCalendarMonthCounts(year, events)
+  const days = useMemo(
+    () => (scope === 'month' ? buildCalendarDays(month, events) : []),
+    [events, month, scope],
+  )
+  const yearDays = useMemo(
+    () => (scope === 'year' && calendarStyle === 'github' ? buildCalendarYearDays(year, events) : []),
+    [calendarStyle, events, scope, year],
+  )
+  const monthCounts = useMemo(
+    () => (scope === 'year' && calendarStyle === 'standard' ? buildCalendarMonthCounts(year, events) : []),
+    [calendarStyle, events, scope, year],
+  )
   const dateLocale = intlLocales[locale]
-  const monthLabel = new Intl.DateTimeFormat(dateLocale, {
-    year: 'numeric',
-    month: 'long',
-  }).format(monthDate.toDate())
-  const yearLabel = new Intl.DateTimeFormat(dateLocale, { year: 'numeric' }).format(monthDate.toDate())
+  const monthLabel = useMemo(
+    () => new Intl.DateTimeFormat(dateLocale, { year: 'numeric', month: 'long' }).format(monthDate.toDate()),
+    [dateLocale, monthDate],
+  )
+  const yearLabel = useMemo(
+    () => new Intl.DateTimeFormat(dateLocale, { year: 'numeric' }).format(monthDate.toDate()),
+    [dateLocale, monthDate],
+  )
   const weekdayLabels = useMemo(() => {
     const formatter = new Intl.DateTimeFormat(dateLocale, { weekday: 'narrow' })
     return Array.from({ length: 7 }, (_, index) => formatter.format(new Date(2026, 0, 4 + index)))
@@ -191,12 +215,22 @@ export function CalendarView({ events, locale, onOpenEvent }: CalendarViewProps)
     [dateLocale],
   )
   const todayKey = dayjs().format('YYYY-MM-DD')
-  const selectedDay = days.find((day) => day.dateKey === selectedDate)
-  const selectedEvents = selectedDay ? sortEvents(selectedDay.events) : []
-  const selectedHeatmapDay = heatmapDate
-    ? yearDays.find((day) => day.dateKey === heatmapDate)
-    : undefined
-  const heatmapEvents = selectedHeatmapDay ? sortEvents(selectedHeatmapDay.events) : []
+  const selectedDay = useMemo(
+    () => days.find((day) => day.dateKey === selectedDate),
+    [days, selectedDate],
+  )
+  const selectedEvents = useMemo(
+    () => (selectedDay ? sortEvents(selectedDay.events) : []),
+    [selectedDay],
+  )
+  const selectedHeatmapDay = useMemo(
+    () => (heatmapDate ? yearDays.find((day) => day.dateKey === heatmapDate) : undefined),
+    [heatmapDate, yearDays],
+  )
+  const heatmapEvents = useMemo(
+    () => (selectedHeatmapDay ? sortEvents(selectedHeatmapDay.events) : []),
+    [selectedHeatmapDay],
+  )
   const heatmapEvent = heatmapEvents[heatmapEventIndex]
   const heatmapEventCopy = heatmapEvent ? resolveEventCopy(heatmapEvent, locale) : undefined
   const titleLabel = scope === 'month' ? monthLabel : yearLabel

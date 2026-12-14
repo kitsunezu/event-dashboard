@@ -66,8 +66,14 @@ export function AdmitOneTicket({
   const frameRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const glareRef = useRef<HTMLDivElement>(null)
+  const boundsRef = useRef<DOMRect | null>(null)
+  const tiltRafRef = useRef<number | null>(null)
   const [width, setWidth] = useState(REFERENCE_WIDTH)
   const [hovering, setHovering] = useState(false)
+  const [isVisible, setIsVisible] = useState(true)
+  const [isPageVisible, setIsPageVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden,
+  )
   const reducedMotion = usePrefersReducedMotion()
   const height = width / ASPECT_RATIO
   const perforation = PERFORATION * width
@@ -81,18 +87,46 @@ export function AdmitOneTicket({
       const style = getComputedStyle(frame)
       const horizontalPadding = Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight)
       setWidth(Math.min(REFERENCE_WIDTH, Math.max(0, frame.clientWidth - horizontalPadding)))
+      boundsRef.current = null
     }
     updateWidth()
     const observer = new ResizeObserver(updateWidth)
     observer.observe(frame)
-    return () => observer.disconnect()
+
+    let intersectionObserver: IntersectionObserver | undefined
+    if (typeof IntersectionObserver !== 'undefined') {
+      intersectionObserver = new IntersectionObserver(
+        (entries) => {
+          setIsVisible(entries.some((entry) => entry.isIntersecting))
+        },
+        { threshold: 0.05 },
+      )
+      intersectionObserver.observe(frame)
+    }
+
+    const handleVisibility = () => setIsPageVisible(!document.hidden)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      observer.disconnect()
+      intersectionObserver?.disconnect()
+      document.removeEventListener('visibilitychange', handleVisibility)
+      if (tiltRafRef.current !== null) window.cancelAnimationFrame(tiltRafRef.current)
+    }
   }, [])
 
   const resetTilt = () => {
     setHovering(false)
+    boundsRef.current = null
+    if (tiltRafRef.current !== null) {
+      window.cancelAnimationFrame(tiltRafRef.current)
+      tiltRafRef.current = null
+    }
     if (cardRef.current) cardRef.current.style.transform = ''
     if (glareRef.current) glareRef.current.style.background = 'transparent'
   }
+
+  const shaderSpeed = reducedMotion || !isVisible || !isPageVisible ? 0 : 0.4
 
   return (
     <div ref={frameRef} className="admit-ticket-frame">
@@ -100,16 +134,28 @@ export function AdmitOneTicket({
         ref={cardRef}
         className={`admit-ticket${hovering ? ' is-hovering' : ''}`}
         style={{ width, height, clipPath }}
-        onPointerEnter={() => setHovering(true)}
+        onPointerEnter={() => {
+          setHovering(true)
+          if (cardRef.current) boundsRef.current = cardRef.current.getBoundingClientRect()
+        }}
         onPointerMove={(pointerEvent) => {
           if (reducedMotion || !cardRef.current) return
-          const bounds = cardRef.current.getBoundingClientRect()
-          const x = (pointerEvent.clientX - bounds.left) / bounds.width - 0.5
-          const y = (pointerEvent.clientY - bounds.top) / bounds.height - 0.5
-          cardRef.current.style.transform = `perspective(1200px) rotateX(${-y * 12}deg) rotateY(${x * 12}deg) scale(1.012)`
-          if (glareRef.current) {
-            glareRef.current.style.background = `radial-gradient(38% 55% at ${(x + 0.5) * 100}% ${(y + 0.5) * 100}%, rgba(255,255,255,0.14), transparent 70%)`
-          }
+          const clientX = pointerEvent.clientX
+          const clientY = pointerEvent.clientY
+          if (tiltRafRef.current !== null) return
+          tiltRafRef.current = window.requestAnimationFrame(() => {
+            tiltRafRef.current = null
+            const card = cardRef.current
+            if (!card) return
+            const bounds = boundsRef.current ?? card.getBoundingClientRect()
+            boundsRef.current = bounds
+            const x = (clientX - bounds.left) / bounds.width - 0.5
+            const y = (clientY - bounds.top) / bounds.height - 0.5
+            card.style.transform = `perspective(1200px) rotateX(${-y * 12}deg) rotateY(${x * 12}deg) scale(1.012)`
+            if (glareRef.current) {
+              glareRef.current.style.background = `radial-gradient(38% 55% at ${(x + 0.5) * 100}% ${(y + 0.5) * 100}%, rgba(255,255,255,0.14), transparent 70%)`
+            }
+          })
         }}
         onPointerLeave={resetTilt}
       >
@@ -123,7 +169,7 @@ export function AdmitOneTicket({
           type="random"
           size={0.5}
           scale={1}
-          speed={reducedMotion ? 0 : 0.4}
+          speed={shaderSpeed}
           width={width}
           height={height}
           minPixelRatio={1}

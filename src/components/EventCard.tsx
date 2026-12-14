@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react'
+import { memo, useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { ScheduleEvent, SupportedLocale, TimelineImageLayout } from '../types/events'
 import { buildPreviewText, formatEventDate, formatEventTime } from '../lib/date'
 import { getUiCopy, resolveEventCopy, resolveLinkLabel } from '../lib/localize'
@@ -20,16 +20,25 @@ type TooltipStyle = CSSProperties & {
   '--tooltip-bottom'?: string
 }
 
-export function EventCard({ event, locale, imageLayout, onOpen, onRefresh }: EventCardProps) {
+export const EventCard = memo(function EventCard({
+  event,
+  locale,
+  imageLayout,
+  onOpen,
+  onRefresh,
+}: EventCardProps) {
   const preview = buildPreviewText(event, locale)
   const copy = resolveEventCopy(event, locale)
   const ui = getUiCopy(locale)
   const primaryLink = event.links[0]
   const tooltipContainerRef = useRef<HTMLDivElement | null>(null)
   const tooltipRef = useRef<HTMLDivElement | null>(null)
+  const [tooltipMounted, setTooltipMounted] = useState(false)
   const [tooltipStyle, setTooltipStyle] = useState<TooltipStyle | undefined>(undefined)
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+  const hasPreviewImage = Boolean(event.previewImageUrl && failedImageUrl !== event.previewImageUrl)
 
-  function updateTooltipPosition() {
+  const updateTooltipPosition = useCallback(() => {
     if (!preview || !tooltipContainerRef.current || !tooltipRef.current || typeof window === 'undefined') {
       return
     }
@@ -50,21 +59,42 @@ export function EventCard({ event, locale, imageLayout, onOpen, onRefresh }: Eve
       '--tooltip-top': placeBelow ? 'calc(100% + 10px)' : 'auto',
       '--tooltip-bottom': placeBelow ? 'auto' : 'calc(100% + 10px)',
     })
+  }, [preview])
+
+  useLayoutEffect(() => {
+    if (tooltipMounted) {
+      updateTooltipPosition()
+    }
+  }, [tooltipMounted, updateTooltipPosition])
+
+  function handleActivateTooltip() {
+    if (!preview) return
+    if (!tooltipMounted) {
+      setTooltipMounted(true)
+      return
+    }
+    updateTooltipPosition()
   }
 
   return (
     <article
       className={`event-card event-card--${imageLayout}${primaryLink ? ' event-card--hasLink' : ''}`}
-      onMouseEnter={updateTooltipPosition}
-      onFocusCapture={updateTooltipPosition}
+      onMouseEnter={handleActivateTooltip}
+      onFocusCapture={handleActivateTooltip}
     >
       <span className="event-card__accent" style={{ background: event.category.color }} aria-hidden="true" />
       <span
         className="event-card__image"
         style={{ '--event-color': event.category.color } as CSSProperties}
       >
-        {event.previewImageUrl ? (
-          <img src={event.previewImageUrl} alt={copy.previewAlt} loading="lazy" />
+        {hasPreviewImage && event.previewImageUrl ? (
+          <img
+            src={event.previewImageUrl}
+            alt={copy.previewAlt}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedImageUrl(event.previewImageUrl ?? null)}
+          />
         ) : (
           <span aria-hidden="true">{copy.title.slice(0, 1)}</span>
         )}
@@ -113,14 +143,15 @@ export function EventCard({ event, locale, imageLayout, onOpen, onRefresh }: Eve
           </span>
         </button>
 
-        {preview ? (
+        {preview && tooltipMounted ? (
           <div ref={tooltipRef} className="event-card__tooltip" style={tooltipStyle}>
-            {event.previewImageUrl ? (
+            {hasPreviewImage && event.previewImageUrl ? (
               <img
                 className="event-card__tooltipImage"
                 src={event.previewImageUrl}
                 alt={copy.previewAlt}
                 loading="lazy"
+                decoding="async"
               />
             ) : null}
             <p>{preview}</p>
@@ -129,4 +160,4 @@ export function EventCard({ event, locale, imageLayout, onOpen, onRefresh }: Eve
       </div>
     </article>
   )
-}
+})

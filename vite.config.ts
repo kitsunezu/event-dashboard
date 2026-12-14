@@ -35,4 +35,25 @@ export default defineConfig({
       },
     },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/')) {
+            return 'react-vendor'
+          }
+          if (id.includes('node_modules/dayjs/')) {
+            return 'dayjs-vendor'
+          }
+          if (id.includes('node_modules/leaflet/') || id.includes('node_modules/react-leaflet/')) {
+            return 'leaflet-vendor'
+          }
+          if (id.includes('node_modules/@paper-design/')) {
+            return 'shaders-vendor'
+          }
+          return undefined
+        },
+      },
+    },
+  },
 })

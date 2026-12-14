@@ -238,7 +238,26 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
   },
 }))
 
-useScheduleStore.subscribe((state) => {
+const PERSISTED_KEYS: ReadonlyArray<keyof ScheduleSnapshot> = [
+  'events',
+  'places',
+  'viewMode',
+  'timelineImageLayout',
+  'countdownStyle',
+  'daysToShow',
+  'selectedCategoryIds',
+  'theme',
+  'activeSource',
+  'locale',
+  'cachedAt',
+  'cachedUserId',
+  'participationCalendar',
+]
+
+useScheduleStore.subscribe((state, prevState) => {
+  const hasPersistedChange = PERSISTED_KEYS.some((key) => state[key] !== prevState[key])
+  if (!hasPersistedChange) return
+
   writeScheduleSnapshot({
     events: state.events,
     places: state.places,

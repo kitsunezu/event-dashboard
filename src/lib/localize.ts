@@ -70,6 +70,8 @@ interface UiCopy {
   refreshData: string
   refreshDescription: string
   refreshing: string
+  backToTop: string
+  clearInput: string
 }
 
 const UI_COPY: Record<SupportedLocale, UiCopy> = {
@@ -135,6 +137,8 @@ const UI_COPY: Record<SupportedLocale, UiCopy> = {
     refreshData: '重新整理',
     refreshDescription: '重新取得最新活動資料',
     refreshing: '更新中…',
+    backToTop: '回到頂部',
+    clearInput: '清除輸入',
   },
   en: {
     viewerEyebrow: 'Event Dashboard',
@@ -198,6 +202,8 @@ const UI_COPY: Record<SupportedLocale, UiCopy> = {
     refreshData: 'Refresh',
     refreshDescription: 'Fetch the latest event data',
     refreshing: 'Refreshing…',
+    backToTop: 'Back to top',
+    clearInput: 'Clear input',
   },
   ja: {
     viewerEyebrow: 'Event Dashboard',
@@ -261,6 +267,8 @@ const UI_COPY: Record<SupportedLocale, UiCopy> = {
     refreshData: '更新',
     refreshDescription: '最新のイベントデータを取得',
     refreshing: '更新中…',
+    backToTop: 'トップへ戻る',
+    clearInput: '入力をクリア',
   },
 }
 

@@ -88,4 +88,17 @@ describe('schedule snapshot storage', () => {
     expect(localStorage.setItem).toHaveBeenCalledWith(STORAGE_KEY, JSON.stringify(snapshot()))
     expect(localStorage.removeItem).toHaveBeenCalledWith('eventernote:places:v1')
   })
+
+  it('ignores storage quota errors when saving', () => {
+    const localStorage = {
+      getItem: vi.fn(),
+      setItem: vi.fn(() => {
+        throw new DOMException('Quota exceeded', 'QuotaExceededError')
+      }),
+      removeItem: vi.fn(),
+    }
+    vi.stubGlobal('window', { localStorage })
+
+    expect(() => writeScheduleSnapshot(snapshot())).not.toThrow()
+  })
 })

@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { toBlob } from 'html-to-image'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Building2,
@@ -24,10 +23,13 @@ import type {
   ThemeMode,
 } from '../types/events'
 import { MoonIcon, SunIcon } from './Icons'
-import { VenueMap } from './VenueMap'
 import type { VenueMapPoint } from './VenueMap'
 
 import { currentProvider, sourceQuery } from '../lib/source'
+
+const VenueMap = lazy(() =>
+  import('./VenueMap').then((module) => ({ default: module.VenueMap })),
+)
 
 interface ReportPageProps {
   userId: string
@@ -361,6 +363,7 @@ export function ReportPage({
 
   async function createReportBlob(): Promise<Blob | null> {
     if (!reportRef.current) return null
+    const { toBlob } = await import('html-to-image')
     const capture = createCaptureElement(reportRef.current)
     reportRef.current.parentElement?.appendChild(capture)
     try {
@@ -597,16 +600,18 @@ export function ReportPage({
               </div>
               <div className="report-map-layout">
                 <div className="report-map__embed">
-                  <VenueMap
-                    points={mapPoints}
-                    selectedVenue={selectedVenue}
-                    locale={locale}
-                    eventCountLabel={copy.eventOccurrences}
-                    approximateLocationLabel={copy.approximateLocation}
-                    onSelectVenue={setSelectedVenue}
-                    onCloseVenue={(venue) => setSelectedVenue((selected) => selected === venue ? '' : selected)}
-                    onRefreshEvent={onRefreshEvent}
-                  />
+                  <Suspense fallback={<div className="report-map__skeleton" aria-hidden="true" />}>
+                    <VenueMap
+                      points={mapPoints}
+                      selectedVenue={selectedVenue}
+                      locale={locale}
+                      eventCountLabel={copy.eventOccurrences}
+                      approximateLocationLabel={copy.approximateLocation}
+                      onSelectVenue={setSelectedVenue}
+                      onCloseVenue={(venue) => setSelectedVenue((selected) => selected === venue ? '' : selected)}
+                      onRefreshEvent={onRefreshEvent}
+                    />
+                  </Suspense>
                 </div>
                 <div className="report-venue-list">
                   {mapVenueList.map((venue) => {

@@ -1,3 +1,4 @@
+import { memo, useMemo } from 'react'
 import type { ScheduleEvent, SupportedLocale, TimelineImageLayout } from '../types/events'
 import { formatDayHeading, groupEventsByDay } from '../lib/date'
 import { EventCard } from './EventCard'
@@ -10,8 +11,14 @@ interface TimelineViewProps {
   onRefreshEvent: (eventId: string) => void
 }
 
-export function TimelineView({ events, locale, imageLayout, onOpenEvent, onRefreshEvent }: TimelineViewProps) {
-  const groups = groupEventsByDay(events)
+export const TimelineView = memo(function TimelineView({
+  events,
+  locale,
+  imageLayout,
+  onOpenEvent,
+  onRefreshEvent,
+}: TimelineViewProps) {
+  const groups = useMemo(() => groupEventsByDay(events), [events])
 
   return (
     <div className="timeline">
@@ -38,4 +45,4 @@ export function TimelineView({ events, locale, imageLayout, onOpenEvent, onRefre
       ))}
     </div>
   )
-}
+})

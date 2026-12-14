@@ -18,6 +18,18 @@
     <meta property="og:description" content="参加イベントをタイムライン・日程一覧で管理できる個人スケジュールビューアです。" />
     <meta name="theme-color" content="#11161f" />
     <title>Event Dashboard</title>
+    <script>
+      try {
+        var raw = localStorage.getItem('schedule-canvas:v2');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && (parsed.theme === 'light' || parsed.theme === 'dark')) {
+            document.documentElement.dataset.theme = parsed.theme;
+            document.documentElement.style.colorScheme = parsed.theme;
+          }
+        }
+      } catch (e) {}
+    </script>
     <style>
       /* Initial loading screen — shown before React mounts, hidden once #root has content */
       #root:empty::after {
@@ -27,8 +39,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #11161f;
+        background: #313338;
         z-index: 9999;
+      }
+      :root[data-theme='light'] #root:empty::after {
+        background: #f2f3f5;
       }
       #root:empty::before {
         content: '';
@@ -38,8 +53,8 @@
         transform: translate(-50%, -50%);
         width: 32px;
         height: 32px;
-        border: 2.5px solid #2a3040;
-        border-top-color: #5b7bc4;
+        border: 2.5px solid rgba(114, 137, 218, 0.28);
+        border-top-color: #7289da;
         border-radius: 50%;
         animation: _init-spin 0.8s linear infinite;
         z-index: 10000;

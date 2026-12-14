@@ -67,6 +67,10 @@ export function writeScheduleSnapshot(snapshot: ScheduleSnapshot): void {
     return
   }
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
-  window.localStorage.removeItem(LEGACY_PLACE_CACHE_KEY)
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
+    window.localStorage.removeItem(LEGACY_PLACE_CACHE_KEY)
+  } catch {
+    // Ignore storage quota or private-mode access errors
+  }
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ScheduleEvent, SupportedLocale } from '../types/events'
 import { formatDetailedRange } from '../lib/date'
 import { getUiCopy, resolveEventCopy, resolveLinkLabel } from '../lib/localize'
@@ -11,10 +11,19 @@ interface EventDetailsDrawerProps {
 }
 
 export function EventDetailsDrawer({ event, locale, onClose, onRefreshEvent }: EventDetailsDrawerProps) {
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null)
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+  const isOpen = Boolean(event)
+
   useEffect(() => {
-    if (!event) {
+    if (!isOpen) {
       return undefined
     }
+
+    const previousActive = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    closeButtonRef.current?.focus()
 
     function onKeyDown(keyboardEvent: KeyboardEvent) {
       if (keyboardEvent.key === 'Escape') {
@@ -23,8 +32,12 @@ export function EventDetailsDrawer({ event, locale, onClose, onRefreshEvent }: E
     }
 
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [event, onClose])
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      previousActive?.focus()
+    }
+  }, [isOpen, onClose])
 
   if (!event) {
     return null
@@ -32,6 +45,7 @@ export function EventDetailsDrawer({ event, locale, onClose, onRefreshEvent }: E
 
   const copy = resolveEventCopy(event, locale)
   const ui = getUiCopy(locale)
+  const showImage = Boolean(event.previewImageUrl && failedImageUrl !== event.previewImageUrl)
 
   return (
     <div className="event-modal" role="presentation" onClick={onClose}>
@@ -43,8 +57,15 @@ export function EventDetailsDrawer({ event, locale, onClose, onRefreshEvent }: E
         aria-label={ui.details}
         onClick={(eventObject) => eventObject.stopPropagation()}
       >
-        {event.previewImageUrl ? (
-          <img className="event-modal__image" src={event.previewImageUrl} alt={copy.previewAlt} loading="lazy" />
+        {showImage && event.previewImageUrl ? (
+          <img
+            className="event-modal__image"
+            src={event.previewImageUrl}
+            alt={copy.previewAlt}
+            loading="lazy"
+            decoding="async"
+            onError={() => setFailedImageUrl(event.previewImageUrl ?? null)}
+          />
         ) : null}
 
         <div className="event-drawer__top">
@@ -52,7 +73,13 @@ export function EventDetailsDrawer({ event, locale, onClose, onRefreshEvent }: E
             <p className="eyebrow">{ui.details}</p>
             <h2>{copy.title}</h2>
           </div>
-          <button type="button" className="event-drawer__close" onClick={onClose} aria-label={ui.close}>
+          <button
+            ref={closeButtonRef}
+            type="button"
+            className="event-drawer__close"
+            onClick={onClose}
+            aria-label={ui.close}
+          >
             ×
           </button>
         </div>

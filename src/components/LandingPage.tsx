@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BarChart3, CalendarDays } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BarChart3, CalendarDays, X } from 'lucide-react'
 import { searchActors } from '../adapters/scheduleApiSource'
 import type { ActorSuggestion } from '../adapters/scheduleApiSource'
 import type { SupportedLocale, ThemeMode } from '../types/events'
@@ -31,8 +31,11 @@ export function LandingPage({
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<ActorSuggestion[]>([])
   const [selectedActor, setSelectedActor] = useState<ActorSuggestion | null>(null)
+  const [highlightedIndex, setHighlightedIndex] = useState(-1)
+  const [suggestionsDismissed, setSuggestionsDismissed] = useState(false)
   const [searching, setSearching] = useState(false)
   const [searchError, setSearchError] = useState(false)
+  const inputRef = useRef<HTMLInputElement | null>(null)
   const copy = getUiCopy(locale)
   const reportCopy = getReportCopy(locale)
 
@@ -46,10 +49,16 @@ export function LandingPage({
       setSearching(true)
       setSearchError(false)
       void searchActors(query.trim(), controller.signal, provider)
-        .then((items) => { if (!controller.signal.aborted) setSuggestions(items) })
+        .then((items) => {
+          if (!controller.signal.aborted) {
+            setSuggestions(items)
+            setHighlightedIndex(items.length > 0 ? 0 : -1)
+          }
+        })
         .catch((error) => {
           if (error instanceof DOMException && error.name === 'AbortError') return
           setSuggestions([])
+          setHighlightedIndex(-1)
           setSearchError(true)
         })
         .finally(() => {
@@ -68,6 +77,8 @@ export function LandingPage({
     window.history.replaceState(null, '', window.location.pathname + sourceQuery(nextProvider))
     setSelectedActor(null)
     setSuggestions([])
+    setHighlightedIndex(-1)
+    setSuggestionsDismissed(false)
     setSearching(mode === 'actors' && Boolean(query.trim()))
     setSearchError(false)
   }
@@ -77,8 +88,22 @@ export function LandingPage({
     setQuery('')
     setSuggestions([])
     setSelectedActor(null)
+    setHighlightedIndex(-1)
+    setSuggestionsDismissed(false)
     setSearching(false)
     setSearchError(false)
+    inputRef.current?.focus()
+  }
+
+  function clearQuery() {
+    setQuery('')
+    setSelectedActor(null)
+    setSuggestions([])
+    setHighlightedIndex(-1)
+    setSuggestionsDismissed(false)
+    setSearching(false)
+    setSearchError(false)
+    inputRef.current?.focus()
   }
 
   function openActor(actor: ActorSuggestion) {
@@ -88,7 +113,7 @@ export function LandingPage({
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (mode === 'actors') {
-      const actor = selectedActor ?? suggestions[0]
+      const actor = selectedActor ?? (highlightedIndex >= 0 ? suggestions[highlightedIndex] : suggestions[0])
       if (actor) openActor(actor)
       return
     }
@@ -98,7 +123,7 @@ export function LandingPage({
 
   function openReport() {
     if (mode === 'actors') {
-      const actor = selectedActor ?? suggestions[0]
+      const actor = selectedActor ?? (highlightedIndex >= 0 ? suggestions[highlightedIndex] : suggestions[0])
       if (actor) {
         window.location.href = `/report/actors/${encodeURIComponent(actor.name)}/${actor.id}${suffix}`
       }
@@ -112,23 +137,53 @@ export function LandingPage({
     setSelectedActor(actor)
     setQuery(actor.name)
     setSuggestions([])
+    setHighlightedIndex(-1)
+    setSuggestionsDismissed(false)
+  }
+
+  function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (mode !== 'actors' || !showSuggestions || suggestions.length === 0) {
+      if (e.key === 'Escape' && showSuggestions) {
+        setSuggestionsDismissed(true)
+      }
+      return
+    }
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setHighlightedIndex((current) => (current + 1) % suggestions.length)
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setHighlightedIndex((current) => (current <= 0 ? suggestions.length - 1 : current - 1))
+    } else if (e.key === 'Escape') {
+      e.preventDefault()
+      setSuggestionsDismissed(true)
+    } else if (e.key === 'Enter' && highlightedIndex >= 0 && !selectedActor) {
+      e.preventDefault()
+      selectActor(suggestions[highlightedIndex])
+    }
   }
 
   const canSubmit = mode === 'users' ? Boolean(query.trim()) : Boolean(selectedActor ?? suggestions[0])
   const showSuggestions = mode === 'actors'
+    && !suggestionsDismissed
     && query.trim().length > 0
     && (searching || searchError || suggestions.length > 0 || (!selectedActor && !searching))
+  const activeOptionId = highlightedIndex >= 0 && suggestions[highlightedIndex]
+    ? `actor-option-${suggestions[highlightedIndex].id}`
+    : undefined
 
   return (
     <div className="landing-root">
       <div className="landing-top-bar">
-        <div className="landing-locale-switcher">
+        <div className="landing-locale-switcher" role="group" aria-label={copy.language}>
           {SUPPORTED_LOCALES.map((l) => (
             <button
               key={l}
               type="button"
               className={`landing-locale-btn${l === locale ? ' is-active' : ''}`}
               onClick={() => onLocaleChange(l)}
+              aria-pressed={l === locale}
             >
               {LOCALE_LABELS[l]}
             </button>
@@ -140,6 +195,7 @@ export function LandingPage({
           className="landing-theme-btn"
           onClick={onThemeToggle}
           aria-label={theme === 'dark' ? copy.lightMode : copy.darkMode}
+          title={theme === 'dark' ? copy.lightMode : copy.darkMode}
         >
           {theme === 'dark' ? <SunIcon className="ui-icon" /> : <MoonIcon className="ui-icon" />}
         </button>
@@ -162,12 +218,13 @@ export function LandingPage({
                 >
                   {provider === 'MyEventory' ? 'myeventory.app' : 'eventernote.com'}
                 </button>
-                /
+                <span className="landing-input-slash" aria-hidden="true">/</span>
                 <button type="button" className="landing-mode-toggle" onClick={switchMode}>
                   {mode === 'actors' && provider === 'MyEventory' ? 'artists' : mode}/
                 </button>
               </span>
               <input
+                ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => {
@@ -175,9 +232,13 @@ export function LandingPage({
                   setQuery(value)
                   setSelectedActor(null)
                   setSuggestions([])
+                  setHighlightedIndex(-1)
+                  setSuggestionsDismissed(false)
                   setSearching(mode === 'actors' && Boolean(value.trim()))
                   setSearchError(false)
                 }}
+                onKeyDown={handleInputKeyDown}
+                onFocus={() => setSuggestionsDismissed(false)}
                 placeholder={mode === 'actors' ? copy.actorSearchPlaceholder : provider === 'MyEventory' ? 'username' : 'userId'}
                 className="landing-input"
                 autoFocus
@@ -189,7 +250,19 @@ export function LandingPage({
                 aria-autocomplete={mode === 'actors' ? 'list' : undefined}
                 aria-expanded={mode === 'actors' ? showSuggestions : undefined}
                 aria-controls={mode === 'actors' ? 'actor-suggestions' : undefined}
+                aria-activedescendant={mode === 'actors' && showSuggestions ? activeOptionId : undefined}
               />
+              {query && (
+                <button
+                  type="button"
+                  className="landing-input-clear"
+                  onClick={clearQuery}
+                  aria-label={copy.clearInput}
+                  title={copy.clearInput}
+                >
+                  <X size={15} aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             {showSuggestions && (
@@ -200,13 +273,15 @@ export function LandingPage({
                   <p className="landing-suggestions__status">{copy.actorSearchError}</p>
                 ) : suggestions.length === 0 ? (
                   <p className="landing-suggestions__status">{copy.actorSearchEmpty}</p>
-                ) : suggestions.map((actor) => (
+                ) : suggestions.map((actor, index) => (
                   <button
                     key={actor.id}
+                    id={`actor-option-${actor.id}`}
                     type="button"
-                    className="landing-suggestion"
+                    className={`landing-suggestion${index === highlightedIndex ? ' is-highlighted' : ''}`}
                     role="option"
-                    aria-selected={selectedActor?.id === actor.id}
+                    aria-selected={selectedActor?.id === actor.id || index === highlightedIndex}
+                    onMouseEnter={() => setHighlightedIndex(index)}
                     onClick={() => selectActor(actor)}
                   >
                     <strong>{actor.name}</strong>
@@ -219,11 +294,11 @@ export function LandingPage({
 
           <div className="landing-actions">
             <button type="submit" className="landing-btn" disabled={!canSubmit}>
-              <CalendarDays size={17} />
+              <CalendarDays size={17} aria-hidden="true" />
               <span><strong>{copy.landingSubmit}</strong><small>{copy.landingTitle}</small></span>
             </button>
             <button type="button" className="landing-btn landing-btn--report" disabled={!canSubmit} onClick={openReport}>
-              <BarChart3 size={17} />
+              <BarChart3 size={17} aria-hidden="true" />
               <span><strong>{reportCopy.landingSubmit}</strong><small>{reportCopy.landingTitle}</small></span>
             </button>
           </div>

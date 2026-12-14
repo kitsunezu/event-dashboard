@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import { z } from 'zod'
+import { loadMyEventory, searchArtists } from './myeventory.js'
 import { loadConfig } from './config.js'
 import { createPool, migrate } from './db.js'
 import { VenueGeocoder } from './geocoder.js'
@@ -119,6 +120,10 @@ async function main(): Promise<void> {
           jsonResponse(response, 400, { error: 'Search keyword must be between 1 and 100 characters' })
           return
         }
+        if (url.searchParams.get('source') === 'myeventory') {
+          jsonResponse(response, 200, { suggestions: await searchArtists(keyword) })
+          return
+        }
         const upstreamPayload = JSON.parse(await upstream.fetchHtml(
           `/api/actors/search?keyword=${encodeURIComponent(keyword)}`,
         )) as { results?: unknown[] }
@@ -135,6 +140,14 @@ async function main(): Promise<void> {
         }).slice(0, 8)
         jsonResponse(response, 200, { suggestions })
         return
+      }
+
+      if (request.method === 'GET' && url.searchParams.get('source') === 'myeventory') {
+        const route = url.pathname.match(/^\/api\/(users|actors)\/([^/]+)\/events$/)
+        if (route) {
+          jsonResponse(response, 200, await loadMyEventory(route[1], decodeURIComponent(route[2])))
+          return
+        }
       }
 
       const placeRefreshRoute = url.pathname.match(/^\/api\/(users|actors)\/([^/]+)\/places\/refresh$/)
@@ -289,7 +302,7 @@ async function main(): Promise<void> {
   })
 
   server.listen(config.port, '0.0.0.0', () => {
-    console.log(`Eventernote API listening on port ${config.port}`)
+    console.log(`Event API listening on port ${config.port}`)
   })
 
   const shutdown = () => {
@@ -302,6 +315,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  console.error('Failed to start Eventernote API', error)
+  console.error('Failed to start Event API', error)
   process.exit(1)
 })

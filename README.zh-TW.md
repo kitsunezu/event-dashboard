@@ -1,22 +1,22 @@
-# Eventernote Dashboard
+# Event Dashboard
 
 [English](README.md) | 繁體中文 | [日本語](README.ja.md)
 
-Eventernote Dashboard 是以 React 與 TypeScript 開發的公開 Eventernote 行程檢視器。在首頁輸入 Eventernote 使用者 ID，或搜尋聲優／藝人，即可透過資料庫支援的 API 載入資料，並在時間軸式儀表板中瀏覽結果。
+Event Dashboard 支援 Eventernote 與 MyEventory 的公開行程及演出資料。選擇來源後，輸入用戶名稱或搜尋藝人，即可查看時間軸或統計報告。
 
 ## 目前功能
 
-- 可在 Eventernote 使用者 ID 與聲優／藝人搜尋建議之間切換的首頁
+- 可在使用者 ID 與聲優／藝人搜尋建議之間切換的首頁
 - 載入所選使用者公開活動或聲優／藝人出演活動的檢視頁
 - 依日期分組的時間軸檢視
 - 顯示目前範圍內下一個即將開始活動的倒數橫幅
 - 可切換顯示全部活動或僅顯示未來活動的行程範圍
-- 顯示日期、時間、場地、縮圖預覽及 Eventernote 直接連結的活動卡片
+- 顯示日期、時間、場地、縮圖預覽及來源網站直接連結的活動卡片
 - 顯示分類、完整時間範圍、地點、出演者摘要、備註及外部連結的活動詳情抽屜
 
 ## 運作方式
 
-目前的應用程式以 Eventernote 檢視流程為核心。
+網址加上 `?source=myeventory` 時，Node API 會分頁讀取公開的已購票活動或藝人演出，只顯示已發佈且日期確定的活動。未指定來源時，沿用以下 Eventernote 流程。
 
 1. 首頁取得使用者 ID，或透過 Eventernote 搜尋聲優／藝人建議。
 2. 瀏覽器請求 `GET /api/users/{userId}/events` 或 `GET /api/actors/{actorId}/events`，不會直接抓取 Eventernote。

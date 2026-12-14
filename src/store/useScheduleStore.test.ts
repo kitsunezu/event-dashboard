@@ -36,8 +36,8 @@ const loadFromApi = vi.hoisted(() => vi.fn<LoadFromApi>())
 const refreshFromApi = vi.hoisted(() => vi.fn<RefreshFromApi>())
 const refreshPlacesFromApi = vi.hoisted(() => vi.fn<RefreshPlacesFromApi>())
 
-vi.mock('../adapters/eventernoteApiSource', () => ({
-  loadEventernoteUserFromApi: loadFromApi,
+vi.mock('../adapters/scheduleApiSource', () => ({
+  loadScheduleFromApi: loadFromApi,
   refreshEventernoteEvent: refreshFromApi,
   refreshEventernotePlaces: refreshPlacesFromApi,
 }))
@@ -119,7 +119,7 @@ function createState(overrides: Partial<ScheduleStore> = {}): ScheduleStore {
     backgroundRefreshing: false,
     error: null,
     indexProgress: null,
-    loadFromEventernote: async () => undefined,
+    loadSchedule: async () => undefined,
     refreshEvent: async () => undefined,
     refreshUnmappedPlaces: async () => [],
     ...overrides,
@@ -158,7 +158,7 @@ describe('useScheduleStore selectors', () => {
   })
 })
 
-describe('useScheduleStore Eventernote loading', () => {
+describe('useScheduleStore schedule loading', () => {
   beforeEach(() => {
     loadFromApi.mockReset()
     refreshFromApi.mockReset()
@@ -178,6 +178,19 @@ describe('useScheduleStore Eventernote loading', () => {
     })
   })
 
+  it('isolates the same username across providers and skips Eventernote detail refreshes', async () => {
+    useScheduleStore.setState({ cachedUserId: 'user', events: testEvents, selectedEventId: testEvents[0].id })
+    loadFromApi.mockResolvedValueOnce({
+      events: [], places: {}, warnings: [], importedAt: new Date().toISOString(), sourceType: 'backend',
+    })
+    const loading = useScheduleStore.getState().loadSchedule('myeventory:user')
+    expect(useScheduleStore.getState()).toMatchObject({ events: [], places: {}, selectedEventId: null })
+    await loading
+    expect(useScheduleStore.getState().cachedUserId).toBe('myeventory:user')
+    await useScheduleStore.getState().refreshEvent('myeventory:user', '1')
+    expect(refreshFromApi).not.toHaveBeenCalled()
+  })
+
   it('ignores stale progress and completion after switching users', async () => {
     const requests = new Map<string, {
       deferred: ReturnType<typeof createDeferred<ImportedScheduleData>>
@@ -191,8 +204,8 @@ describe('useScheduleStore Eventernote loading', () => {
 
     const userAEvents = [{ ...testEvents[0], id: 'user-a-event', title: 'User A' }]
     const userBEvents = [{ ...testEvents[1], id: 'user-b-event', title: 'User B' }]
-    const userALoad = useScheduleStore.getState().loadFromEventernote('A')
-    const userBLoad = useScheduleStore.getState().loadFromEventernote('B')
+    const userALoad = useScheduleStore.getState().loadSchedule('A')
+    const userBLoad = useScheduleStore.getState().loadSchedule('B')
 
     requests.get('B')?.onProgress?.({
       events: userBEvents,
@@ -233,8 +246,8 @@ describe('useScheduleStore Eventernote loading', () => {
     loadFromApi.mockImplementation((userId) => userId === 'A' ? userARequest.promise : userBRequest.promise)
 
     const userBEvents = [{ ...testEvents[1], id: 'user-b-event', title: 'User B' }]
-    const userALoad = useScheduleStore.getState().loadFromEventernote('A')
-    const userBLoad = useScheduleStore.getState().loadFromEventernote('B')
+    const userALoad = useScheduleStore.getState().loadSchedule('A')
+    const userBLoad = useScheduleStore.getState().loadSchedule('B')
 
     userBRequest.resolve(createApiResult('B', userBEvents))
     await userBLoad
@@ -283,7 +296,7 @@ describe('useScheduleStore Eventernote loading', () => {
       return request.promise
     })
 
-    const loading = useScheduleStore.getState().loadFromEventernote('A')
+    const loading = useScheduleStore.getState().loadSchedule('A')
 
     expect(useScheduleStore.getState()).toMatchObject({
       events: initialEvents,
@@ -305,7 +318,7 @@ describe('useScheduleStore Eventernote loading', () => {
       warnings: ['Eventernote synchronization failed'],
     })
 
-    await useScheduleStore.getState().loadFromEventernote('A', true)
+    await useScheduleStore.getState().loadSchedule('A', true)
 
     expect(loadFromApi).toHaveBeenCalledWith('A', expect.any(Function), true)
     expect(useScheduleStore.getState()).toMatchObject({
@@ -335,7 +348,7 @@ describe('useScheduleStore Eventernote loading', () => {
       return request.promise
     })
 
-    const loading = useScheduleStore.getState().loadFromEventernote('A')
+    const loading = useScheduleStore.getState().loadSchedule('A')
 
     expect(useScheduleStore.getState()).toMatchObject({
       loading: true,

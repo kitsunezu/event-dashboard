@@ -1,22 +1,22 @@
-# Eventernote Dashboard
+# Event Dashboard
 
 English | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-Eventernote Dashboard is a React and TypeScript viewer for public Eventernote schedules. Enter an Eventernote user ID or search for a performer on the landing page, then browse the database-backed results in a timeline-oriented dashboard.
+Event Dashboard lets you browse public schedules and performer appearances from Eventernote and MyEventory. Select a source, enter a username or search for an artist, then open the timeline or report.
 
 ## Current Features
 
-- Landing page that switches between Eventernote user IDs and performer search suggestions
+- Landing page that switches between user IDs and performer search suggestions
 - Viewer page that loads the selected user's public events or a performer's appearances
 - Timeline view grouped by day
 - Countdown banner for the next upcoming event in the current range
 - Schedule range switcher for all events or future events only
-- Event cards with date, time, venue, thumbnail preview, and direct Eventernote link
+- Event cards with date, time, venue, thumbnail preview, and direct link
 - Event details drawer with category, full time range, location, performer summary, notes, and external links
 
 ## How It Works
 
-The current app is centered on the Eventernote viewer flow.
+With `?source=myeventory`, the Node API pages through public ticketed activities or artist appearances. Only published events with a known date are included. URLs without a source use the Eventernote flow below.
 
 1. The landing page collects a user ID or searches Eventernote for a performer suggestion.
 2. The browser requests `GET /api/users/{userId}/events` or `GET /api/actors/{actorId}/events`; it does not scrape Eventernote directly.

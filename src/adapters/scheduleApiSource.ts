@@ -6,6 +6,9 @@ import type {
   SchedulePlace,
 } from '../types/events'
 
+import { MYEVENTORY_PREFIX } from '../lib/source'
+import type { Provider } from '../lib/source'
+
 const POLL_INTERVAL_MS = 2_000
 const MAX_REFRESH_POLLS = 900
 const PLACE_REFRESH_BATCH_SIZE = 20
@@ -24,7 +27,7 @@ interface ApiResponse extends ImportedScheduleData {
   }
 }
 
-export interface EventernoteLoadProgress {
+export interface ScheduleLoadProgress {
   events: ScheduleEvent[]
   places: Record<string, SchedulePlace>
   warnings: string[]
@@ -72,8 +75,12 @@ function isApiResponse(value: unknown): value is ApiResponse {
 async function fetchUserEvents(userId: string, forceRefresh = false): Promise<ApiResponse> {
   const query = new URLSearchParams()
   if (forceRefresh) query.set('refresh', '1')
+  if (userId.startsWith(MYEVENTORY_PREFIX)) {
+    query.set('source', 'myeventory')
+    userId = userId.slice(MYEVENTORY_PREFIX.length)
+  }
   const actorName = actorNameFromSourceId(userId)
-  if (actorName) query.set('name', actorName)
+  if (actorName && !query.has('source')) query.set('name', actorName)
   const queryString = query.size > 0 ? `?${query}` : ''
   const response = await fetch(`${sourceApiPath(userId)}/events${queryString}`, {
     headers: { 'Accept': 'application/json' },
@@ -128,9 +135,9 @@ async function refreshUserPlaces(userId: string, placeIds: string[]): Promise<Ap
   return payload
 }
 
-export async function loadEventernoteUserFromApi(
+export async function loadScheduleFromApi(
   userId: string,
-  onProgress?: (partial: EventernoteLoadProgress) => void,
+  onProgress?: (partial: ScheduleLoadProgress) => void,
   forceRefresh = false,
 ): Promise<ImportedScheduleData> {
   let response = await fetchUserEvents(userId, forceRefresh)
@@ -222,11 +229,13 @@ export async function refreshEventernotePlaces(
   }
 }
 
-export async function searchEventernoteActors(
+export async function searchActors(
   keyword: string,
   signal?: AbortSignal,
+  provider: Provider = 'Eventernote',
 ): Promise<ActorSuggestion[]> {
-  const response = await fetch(`/api/actors/search?keyword=${encodeURIComponent(keyword)}`, {
+  const source = provider === 'MyEventory' ? '&source=myeventory' : ''
+  const response = await fetch(`/api/actors/search?keyword=${encodeURIComponent(keyword)}${source}`, {
     headers: { 'Accept': 'application/json' },
     signal,
   })

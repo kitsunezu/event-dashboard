@@ -95,10 +95,10 @@ export interface ScheduleSnapshot {
   theme: ThemeMode
   activeSource: EventSourceKind
   locale: SupportedLocale
-  /** ISO timestamp of the last successful Eventernote fetch */
+  /** ISO timestamp of the last successful schedule fetch */
   cachedAt?: string
-  /** Eventernote userId whose data is currently cached */
+  /** Source and subject ID whose data is currently cached */
   cachedUserId?: string
-  /** Eventernote's authoritative per-month participation counts. */
+  /** Per-month participation counts. */
   participationCalendar?: ParticipationCalendarMonth[]
 }

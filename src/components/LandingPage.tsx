@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { BarChart3, CalendarDays } from 'lucide-react'
-import { searchEventernoteActors } from '../adapters/eventernoteApiSource'
-import type { ActorSuggestion } from '../adapters/eventernoteApiSource'
+import { searchActors } from '../adapters/scheduleApiSource'
+import type { ActorSuggestion } from '../adapters/scheduleApiSource'
 import type { SupportedLocale, ThemeMode } from '../types/events'
 import { LOCALE_LABELS, SUPPORTED_LOCALES, getReportCopy, getUiCopy } from '../lib/localize'
+import { currentProvider, sourceQuery } from '../lib/source'
 import { MoonIcon, SunIcon } from './Icons'
 
 type LandingMode = 'users' | 'actors'
@@ -23,6 +24,9 @@ export function LandingPage({
   onThemeToggle,
   onLocaleChange,
 }: LandingPageProps) {
+  const [provider, setProvider] = useState(currentProvider)
+  const nextProvider = provider === 'MyEventory' ? 'Eventernote' : 'MyEventory'
+  const suffix = sourceQuery(provider)
   const [mode, setMode] = useState<LandingMode>(initialMode)
   const [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<ActorSuggestion[]>([])
@@ -41,8 +45,8 @@ export function LandingPage({
     const timer = setTimeout(() => {
       setSearching(true)
       setSearchError(false)
-      void searchEventernoteActors(query.trim(), controller.signal)
-        .then(setSuggestions)
+      void searchActors(query.trim(), controller.signal, provider)
+        .then((items) => { if (!controller.signal.aborted) setSuggestions(items) })
         .catch((error) => {
           if (error instanceof DOMException && error.name === 'AbortError') return
           setSuggestions([])
@@ -57,7 +61,16 @@ export function LandingPage({
       clearTimeout(timer)
       controller.abort()
     }
-  }, [mode, query, selectedActor])
+  }, [mode, query, selectedActor, provider])
+
+  function switchProvider() {
+    setProvider(nextProvider)
+    window.history.replaceState(null, '', window.location.pathname + sourceQuery(nextProvider))
+    setSelectedActor(null)
+    setSuggestions([])
+    setSearching(mode === 'actors' && Boolean(query.trim()))
+    setSearchError(false)
+  }
 
   function switchMode() {
     setMode((current) => current === 'users' ? 'actors' : 'users')
@@ -69,7 +82,7 @@ export function LandingPage({
   }
 
   function openActor(actor: ActorSuggestion) {
-    window.location.href = `/actors/${encodeURIComponent(actor.name)}/${actor.id}`
+    window.location.href = `/actors/${encodeURIComponent(actor.name)}/${actor.id}${suffix}`
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -80,19 +93,19 @@ export function LandingPage({
       return
     }
     const id = query.trim()
-    if (id) window.location.href = `/users/${encodeURIComponent(id)}`
+    if (id) window.location.href = `/users/${encodeURIComponent(id)}${suffix}`
   }
 
   function openReport() {
     if (mode === 'actors') {
       const actor = selectedActor ?? suggestions[0]
       if (actor) {
-        window.location.href = `/report/actors/${encodeURIComponent(actor.name)}/${actor.id}`
+        window.location.href = `/report/actors/${encodeURIComponent(actor.name)}/${actor.id}${suffix}`
       }
       return
     }
     const id = query.trim()
-    if (id) window.location.href = `/report/${encodeURIComponent(id)}`
+    if (id) window.location.href = `/report/${encodeURIComponent(id)}${suffix}`
   }
 
   function selectActor(actor: ActorSuggestion) {
@@ -141,9 +154,17 @@ export function LandingPage({
           <div className="landing-search">
             <div className="landing-input-wrap">
               <span className="landing-input-prefix">
-                eventernote.com/
+                <button
+                  type="button"
+                  className="landing-mode-toggle"
+                  onClick={switchProvider}
+                  title={copy.switchProvider(nextProvider)}
+                >
+                  {provider === 'MyEventory' ? 'myeventory.app' : 'eventernote.com'}
+                </button>
+                /
                 <button type="button" className="landing-mode-toggle" onClick={switchMode}>
-                  {mode}/
+                  {mode === 'actors' && provider === 'MyEventory' ? 'artists' : mode}/
                 </button>
               </span>
               <input
@@ -157,7 +178,7 @@ export function LandingPage({
                   setSearching(mode === 'actors' && Boolean(value.trim()))
                   setSearchError(false)
                 }}
-                placeholder={mode === 'actors' ? copy.actorSearchPlaceholder : 'userId'}
+                placeholder={mode === 'actors' ? copy.actorSearchPlaceholder : provider === 'MyEventory' ? 'username' : 'userId'}
                 className="landing-input"
                 autoFocus
                 autoComplete="off"

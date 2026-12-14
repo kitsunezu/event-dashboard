@@ -1,9 +1,10 @@
+import { MYEVENTORY_PREFIX } from '../lib/source'
 import { create } from 'zustand'
 import {
-  loadEventernoteUserFromApi,
+  loadScheduleFromApi,
   refreshEventernoteEvent,
   refreshEventernotePlaces,
-} from '../adapters/eventernoteApiSource'
+} from '../adapters/scheduleApiSource'
 import { getEventCategories, getNextEvent, getVisibleEvents, sortEvents } from '../lib/date'
 import { getUiCopy } from '../lib/localize'
 import { readScheduleSnapshot, writeScheduleSnapshot } from '../lib/storage'
@@ -53,14 +54,14 @@ export interface ScheduleStore extends ScheduleSnapshot {
   importEvents: (payload: ImportedScheduleData) => void
   upsertEvent: (event: ScheduleEvent) => void
   deleteEvent: (eventId: string) => void
-  loadFromEventernote: (userId: string, forceRefresh?: boolean) => Promise<void>
+  loadSchedule: (userId: string, forceRefresh?: boolean) => Promise<void>
   refreshEvent: (userId: string, eventId: string) => Promise<void>
   refreshUnmappedPlaces: (userId: string, placeIds: string[]) => Promise<string[]>
 }
 
 const persisted = readScheduleSnapshot()
 
-/** Re-fetch from Eventernote if cached data is older than this */
+/** Re-fetch the schedule if cached data is older than this */
 export const CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes
 
 const initialSnapshot: ScheduleSnapshot = persisted ?? {
@@ -138,7 +139,7 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
         statusMessage: removed ? `Deleted ${removed.title}.` : 'Deleted an event.',
       }
     }),
-  loadFromEventernote: async (userId: string, forceRefresh = false) => {
+  loadSchedule: async (userId: string, forceRefresh = false) => {
     const loadId = ++activeLoadId
     const isActiveLoad = () => loadId === activeLoadId
     const switchingUser = get().cachedUserId !== userId
@@ -149,11 +150,11 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
       indexProgress: null,
       selectedEventId: null,
       // Clear stale events immediately when switching to a different user
-      ...(switchingUser ? { events: [], places: {}, participationCalendar: [], cachedAt: undefined } : {}),
+      ...(switchingUser ? { events: [], places: {}, participationCalendar: [], selectedCategoryIds: [], cachedAt: undefined } : {}),
     })
     try {
       let receivedProgress = false
-      const data = await loadEventernoteUserFromApi(userId, ({
+      const data = await loadScheduleFromApi(userId, ({
         events,
         places,
         importedAt,
@@ -205,6 +206,7 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
     }
   },
   refreshEvent: async (userId, eventId) => {
+    if (userId.startsWith(MYEVENTORY_PREFIX)) return
     try {
       const data = await refreshEventernoteEvent(userId, eventId)
       if (get().cachedUserId !== userId) return
@@ -220,6 +222,7 @@ export const useScheduleStore = create<ScheduleStore>((set, get) => ({
     }
   },
   refreshUnmappedPlaces: async (userId, placeIds) => {
+    if (userId.startsWith(MYEVENTORY_PREFIX)) return []
     const publish = (data: ImportedScheduleData) => {
       if (get().cachedUserId !== userId) return
       set({

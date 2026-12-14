@@ -4,11 +4,11 @@
 
 ## 專案概述
 
-Eventernote Dashboard 是一個 React + TypeScript 的公開 Eventernote 行程檢視器。
+Event Dashboard 是一個 React + TypeScript 的公開 MyEventory 與 Eventernote 行程檢視器。
 
 - `/` 是 landing page，讓使用者輸入 Eventernote user ID。
 - `/{userId}` 是行程檢視頁，會載入該使用者公開活動列表。
-- 前端只呼叫 `/api/users/{userId}/events`；Eventernote 抓取、解析、更新與去重由 Node.js API service 執行。
+- 前端透過 `/api/users/`、`/api/actors/` 取得資料，MyEventory 使用 `source=myeventory` 及 `server/myeventory.ts`；Eventernote 抓取、解析、更新與去重由 Node.js API service 執行。
 - PostgreSQL 是 user index、活動、會場與同步狀態的 canonical data source。
 - API 會先回傳資料庫 snapshot，再於必要時背景更新 Eventernote user index、event detail 與 place detail。
 - 狀態由 Zustand 管理；同一位 user 的 events、places 與 participation calendar 會一起寫入 localStorage snapshot，並以 `CACHE_TTL_MS` 控制前端短期快取。
@@ -38,7 +38,7 @@ Eventernote Dashboard 是一個 React + TypeScript 的公開 Eventernote 行程�
 - `src/main.tsx`：React entry，production 啟用 OpenTelemetry。
 - `src/components/`：viewer 與 report UI components。
 - `src/store/useScheduleStore.ts`：Zustand store、selectors、Eventernote loading flow、localStorage persistence。匯出 `selectCategories`、`selectVisibleEvents`、`selectNextEvent`、`selectSelectedEvent`，component 應透過這些 selector 取得 derived state，不要在 component 內重複 filter/sort 邏輯。
-- `src/adapters/eventernoteApiSource.ts`：database-backed API client 與 background polling。
+- `src/adapters/scheduleApiSource.ts`：database-backed API client 與 background polling。
 - `src/lib/`：date、localization、storage、report、map、OTel utilities。
 - `src/types/events.ts`：核心事件、分類、locale、snapshot 型別。
 - `server/parser.ts`：Eventernote HTML parsing。

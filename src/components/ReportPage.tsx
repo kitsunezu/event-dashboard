@@ -27,6 +27,8 @@ import { MoonIcon, SunIcon } from './Icons'
 import { VenueMap } from './VenueMap'
 import type { VenueMapPoint } from './VenueMap'
 
+import { currentProvider, sourceQuery } from '../lib/source'
+
 interface ReportPageProps {
   userId: string
   actorName?: string
@@ -56,7 +58,7 @@ function eventOccurrenceList(
       {eventIds.flatMap((eventId) => {
         const event = eventsById.get(eventId)
         if (!event) return []
-        const eventUrl = event.links.find((link) => link.label === 'Eventernote')?.url
+        const eventUrl = event.links[0]?.url
         const content = (
           <>
             <time>{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(event.startAt))}</time>
@@ -312,7 +314,7 @@ export function ReportPage({
     [mappedVenueNames, stats.venues],
   )
   const unmappedPlaceIds = useMemo(
-    () => getUnmappedVenuePlaceIds(stats.venues, mappedVenueNames, eventsById),
+    () => currentProvider() === 'MyEventory' ? [] : getUnmappedVenuePlaceIds(stats.venues, mappedVenueNames, eventsById),
     [eventsById, mappedVenueNames, stats.venues],
   )
   const showStatus = useCallback((message: string) => {
@@ -383,7 +385,7 @@ export function ReportPage({
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = `eventernote-${userId}-${scope}.png`
+      anchor.download = `event-${userId}-${scope}.png`
       anchor.click()
       URL.revokeObjectURL(url)
       showStatus(copy.imageReady)
@@ -396,7 +398,7 @@ export function ReportPage({
     const text = copy.shareText(userId, stats.attendedEventCount)
     try {
       const blob = await createReportBlob()
-      const file = blob ? new File([blob], `eventernote-${userId}-${scope}.png`, { type: 'image/png' }) : null
+      const file = blob ? new File([blob], `event-${userId}-${scope}.png`, { type: 'image/png' }) : null
       if (navigator.share) {
         const shareData: ShareData = { title: copy.title(userId), text, url: window.location.href }
         if (file && navigator.canShare?.({ files: [file] })) shareData.files = [file]
@@ -442,7 +444,7 @@ export function ReportPage({
   return (
     <div className="report-root">
       <div className="report-toolbar" data-capture="exclude">
-        <a className="report-icon-button" href="/" title={copy.back} aria-label={copy.back}>
+        <a className="report-icon-button" href={`/${sourceQuery(currentProvider())}`} title={copy.back} aria-label={copy.back}>
           <ArrowLeft size={18} />
         </a>
         <div className="report-toolbar__spacer" />
@@ -608,7 +610,7 @@ export function ReportPage({
                 </div>
                 <div className="report-venue-list">
                   {mapVenueList.map((venue) => {
-                    const editUrl = !mappedVenueNames.has(venue.name) && venue.placeId
+                    const editUrl = currentProvider() === 'Eventernote' && !mappedVenueNames.has(venue.name) && venue.placeId
                       ? `https://www.eventernote.com/places/${venue.placeId}/edit`
                       : undefined
                     if (editUrl) {
@@ -643,7 +645,7 @@ export function ReportPage({
           </>
         )}
 
-        <footer className="report-signature">Eventernote Dashboard · {scope === 'all' ? copy.allYears : scope}</footer>
+        <footer className="report-signature">Event Dashboard · {scope === 'all' ? copy.allYears : scope}</footer>
       </div>
 
       <div className="report-share-panel" data-capture="exclude">

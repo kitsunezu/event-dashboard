@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ScheduleEvent } from '../types/events'
-import { loadEventernoteUserFromApi, refreshEventernotePlaces } from './eventernoteApiSource'
+import { loadScheduleFromApi, refreshEventernotePlaces } from './scheduleApiSource'
 
 const event: ScheduleEvent = {
   id: '1',
@@ -45,7 +45,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('loadEventernoteUserFromApi', () => {
+describe('loadScheduleFromApi', () => {
+  it('keeps the provider in user and artist requests', async () => {
+    const fetcher = vi.fn().mockImplementation(() => response('1'))
+    vi.stubGlobal('fetch', fetcher)
+    await loadScheduleFromApi('myeventory:user')
+    await loadScheduleFromApi('myeventory:actor:uuid:name')
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+      '/api/users/user/events?source=myeventory',
+      '/api/actors/uuid/events?source=myeventory',
+    ])
+  })
+
   it('requests a forced refresh only on the initial request and polls until complete', async () => {
     vi.useFakeTimers()
     const fetcher = vi.fn()
@@ -53,7 +64,7 @@ describe('loadEventernoteUserFromApi', () => {
       .mockResolvedValueOnce(response('1', false))
     vi.stubGlobal('fetch', fetcher)
 
-    const loading = loadEventernoteUserFromApi('test-user', undefined, true)
+    const loading = loadScheduleFromApi('test-user', undefined, true)
     await vi.advanceTimersByTimeAsync(2_000)
     await loading
 
@@ -71,7 +82,7 @@ describe('loadEventernoteUserFromApi', () => {
     vi.stubGlobal('fetch', fetcher)
     const onProgress = vi.fn()
 
-    const loading = loadEventernoteUserFromApi('test-user', onProgress)
+    const loading = loadScheduleFromApi('test-user', onProgress)
     await vi.advanceTimersByTimeAsync(2_000)
     await expect(loading).resolves.toMatchObject({
       events: [event],
@@ -92,7 +103,7 @@ describe('loadEventernoteUserFromApi', () => {
     vi.stubGlobal('fetch', fetcher)
     const onProgress = vi.fn()
 
-    const loading = loadEventernoteUserFromApi('test-user', onProgress)
+    const loading = loadScheduleFromApi('test-user', onProgress)
     await vi.advanceTimersByTimeAsync(4_000)
     await loading
 
@@ -111,7 +122,7 @@ describe('loadEventernoteUserFromApi', () => {
     vi.stubGlobal('fetch', fetcher)
     const onProgress = vi.fn()
 
-    const loading = loadEventernoteUserFromApi('test-user', onProgress)
+    const loading = loadScheduleFromApi('test-user', onProgress)
     await vi.advanceTimersByTimeAsync(2_000)
     await loading
 

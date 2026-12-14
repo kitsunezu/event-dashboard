@@ -8,6 +8,7 @@ import { LandingPage } from './components/LandingPage'
 import { ReportPage } from './components/ReportPage'
 import { TimelineView } from './components/TimelineView'
 import { CustomScrollbar } from './components/ui/CustomScrollbar'
+import { currentProvider, MYEVENTORY_PREFIX, sourceQuery } from './lib/source'
 import { getUiCopy } from './lib/localize'
 import {
   CACHE_TTL_MS,
@@ -30,7 +31,9 @@ function App() {
   const userId = isActorRoute
     ? null
     : userIdSegment ? decodeURIComponent(userIdSegment) : null
-  const sourceId = actorId && actorName ? `actor:${actorId}:${actorName}` : userId
+  const provider = currentProvider()
+  const subject = actorId && actorName ? `actor:${actorId}:${actorName}` : userId
+  const sourceId = subject && provider === 'MyEventory' ? MYEVENTORY_PREFIX + subject : subject
   const subjectLabel = actorName ?? userId ?? sourceId
 
   const state = useScheduleStore()
@@ -44,7 +47,7 @@ function App() {
     && (state.events.length > 0 || (state.participationCalendar?.length ?? 0) > 0)
   const shouldShowLoadingState = state.loading
     ? !hasCachedDataForCurrentUser
-    : sourceId !== null && state.cachedUserId !== sourceId
+    : !state.error && sourceId !== null && state.cachedUserId !== sourceId
   const shouldShowErrorState = Boolean(state.error) && !hasCachedDataForCurrentUser
 
   useEffect(() => {
@@ -63,7 +66,7 @@ function App() {
       const age = Date.now() - new Date(state.cachedAt).getTime()
       if (age < CACHE_TTL_MS) return
     }
-    state.loadFromEventernote(sourceId)
+    state.loadSchedule(sourceId)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sourceId])
 
@@ -94,7 +97,7 @@ function App() {
         backgroundRefreshing={state.backgroundRefreshing}
         error={state.error}
         onThemeToggle={state.toggleTheme}
-        onRefresh={() => state.loadFromEventernote(sourceId, true)}
+        onRefresh={() => state.loadSchedule(sourceId, true)}
         onRefreshEvent={(eventId) => state.refreshEvent(sourceId, eventId)}
         onRefreshUnmappedPlaces={(placeIds) => state.refreshUnmappedPlaces(sourceId, placeIds)}
       />
@@ -107,7 +110,7 @@ function App() {
         <aside className="app-header app-home-nav" aria-label={copy.returnToLanding}>
           <a
             className="button button--ghost icon-button"
-            href="/"
+            href={`/${sourceQuery(provider)}`}
             aria-label={copy.returnToLanding}
             title={copy.returnToLanding}
           >
@@ -130,7 +133,7 @@ function App() {
           onCountdownStyleChange={state.setCountdownStyle}
           onDaysToShowChange={state.setDaysToShow}
           onLocaleChange={state.setLocale}
-          onRefresh={() => state.loadFromEventernote(sourceId, true)}
+          onRefresh={() => state.loadSchedule(sourceId, true)}
         />
 
         <main className="viewer-layout">
@@ -152,7 +155,7 @@ function App() {
               <button
                 type="button"
                 className="error-state__retry"
-                onClick={() => state.loadFromEventernote(sourceId)}
+                onClick={() => state.loadSchedule(sourceId)}
               >
                 {copy.loadRetry}
               </button>

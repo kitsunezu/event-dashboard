@@ -1,6 +1,6 @@
 services:
   eventernote-dashboard:
-    image: ghcr.io/kitsunezu/eventernote-dashboard:latest
+    image: ghcr.io/kitsunezu/event-dashboard:latest
     restart: unless-stopped
     depends_on:
       eventernote-api:
@@ -15,7 +15,7 @@ services:
       - eventernote-internal
 
   eventernote-api:
-    image: ghcr.io/kitsunezu/eventernote-dashboard:api-latest
+    image: ghcr.io/kitsunezu/event-dashboard:api-latest
     restart: unless-stopped
     depends_on:
       eventernote-db:

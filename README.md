@@ -2,7 +2,7 @@
 
 English | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
 
-Event Dashboard lets you browse public schedules and performer appearances from Eventernote and MyEventory. Select a source, enter a username or search for an artist, then open the timeline or report.
+Event Dashboard lets you browse public event schedules and performer appearances. Select a source, enter a username or search for an artist, then open the timeline or report.
 
 ## Current Features
 
@@ -35,9 +35,9 @@ The schema, API contract, refresh policy, and failure behavior are documented in
 | Path | Purpose |
 |---|---|
 | / | Landing page for choosing Users or Actors |
-| /users/{userId} | Event viewer for that Eventernote user |
-| /actors/{name}/{actorId} | Appearance viewer for that Eventernote performer |
-| /report/actors/{name}/{actorId} | Attendance report for that Eventernote performer |
+| /users/{userId} | Event viewer for a user |
+| /actors/{name}/{actorId} | Appearance viewer for a performer |
+| /report/actors/{name}/{actorId} | Attendance report for a performer |
 | /{userId} | Legacy user event viewer URL |
 
 ## Tech Stack
@@ -87,8 +87,8 @@ npm run test
 A pre-built image is published to GitHub Container Registry:
 
 ```bash
-docker pull ghcr.io/kitsunezu/eventernote-dashboard:latest
-docker pull ghcr.io/kitsunezu/eventernote-dashboard:api-latest
+docker pull ghcr.io/kitsunezu/event-dashboard:latest
+docker pull ghcr.io/kitsunezu/event-dashboard:api-latest
 ```
 
 ### docker-compose
@@ -100,8 +100,8 @@ To accept reviewed events from the separate `eventernote-autofill` service, also
 ### Build locally
 
 ```bash
-docker build --target web -t eventernote-dashboard:web .
-docker build --target api -t eventernote-dashboard:api .
+docker build --target web -t event-dashboard:web .
+docker build --target api -t event-dashboard:api .
 ```
 
 The production workflow publishes both targets before requesting the Coolify deployment.
@@ -120,7 +120,7 @@ Keep EVENTERNOTE_HOST set to www.eventernote.com so the upstream Host header and
 The current test suite covers utility and parsing logic, including:
 
 - date formatting and filtering helpers
-- Eventernote API and server-side parsing behavior
+- Schedule API and server-side parsing behavior
 - Zustand store selectors and filtering behavior
 
 Run the suite with:
@@ -134,7 +134,7 @@ npm run test
 ```text
 src/
 ├── App.tsx             # Landing page / viewer flow
-├── adapters/           # Database-backed Eventernote API adapter
+├── adapters/           # Database-backed schedule API adapter
 ├── components/         # Viewer and report components
 ├── lib/                # Date, localization, storage, report, and OTel utilities
 ├── store/              # Zustand schedule store

@@ -2,7 +2,7 @@
 
 [English](README.md) | 繁體中文 | [日本語](README.ja.md)
 
-Event Dashboard 支援 Eventernote 與 MyEventory 的公開行程及演出資料。選擇來源後，輸入用戶名稱或搜尋藝人，即可查看時間軸或統計報告。
+Event Dashboard 讓你瀏覽公開活動行程與藝人演出資料。選擇來源後，輸入用戶名稱或搜尋藝人，即可查看時間軸或統計報告。
 
 ## 目前功能
 
@@ -35,9 +35,9 @@ Event Dashboard 支援 Eventernote 與 MyEventory 的公開行程及演出資料
 | 路徑 | 用途 |
 |---|---|
 | / | 選擇 Users 或 Actors 的首頁 |
-| /users/{userId} | 該 Eventernote 使用者的活動檢視頁 |
-| /actors/{name}/{actorId} | 該 Eventernote 聲優／藝人的出演活動檢視頁 |
-| /report/actors/{name}/{actorId} | 該 Eventernote 聲優／藝人的出演活動報告 |
+| /users/{userId} | 指定使用者的活動檢視頁 |
+| /actors/{name}/{actorId} | 指定聲優／藝人的出演活動檢視頁 |
+| /report/actors/{name}/{actorId} | 指定聲優／藝人的出演活動報告 |
 | /{userId} | 舊版使用者活動檢視網址 |
 
 ## 技術堆疊
@@ -87,8 +87,8 @@ npm run test
 GitHub Container Registry 已提供預先建置的 image：
 
 ```bash
-docker pull ghcr.io/kitsunezu/eventernote-dashboard:latest
-docker pull ghcr.io/kitsunezu/eventernote-dashboard:api-latest
+docker pull ghcr.io/kitsunezu/event-dashboard:latest
+docker pull ghcr.io/kitsunezu/event-dashboard:api-latest
 ```
 
 ### docker-compose
@@ -98,8 +98,8 @@ docker pull ghcr.io/kitsunezu/eventernote-dashboard:api-latest
 ### 本機建置
 
 ```bash
-docker build --target web -t eventernote-dashboard:web .
-docker build --target api -t eventernote-dashboard:api .
+docker build --target web -t event-dashboard:web .
+docker build --target api -t event-dashboard:api .
 ```
 
 Production workflow 會先發布兩個 target，再要求 Coolify 重新部署。
@@ -118,7 +118,7 @@ EVENTERNOTE_HOST=www.eventernote.com
 目前的測試套件涵蓋 utility 與 parsing 邏輯，包括：
 
 - 日期格式化與篩選 helper
-- Eventernote API 與 server-side parsing 行為
+- 行程 API 與 server-side parsing 行為
 - Zustand store selector 與篩選行為
 
 執行測試：
@@ -132,7 +132,7 @@ npm run test
 ```text
 src/
 ├── App.tsx             # 首頁／檢視流程
-├── adapters/           # 以資料庫為後端的 Eventernote API adapter
+├── adapters/           # 以資料庫為後端的行程 API adapter
 ├── components/         # 檢視與報表元件
 ├── lib/                # 日期、localization、storage、報表與 OTel utility
 ├── store/              # Zustand 行程 store

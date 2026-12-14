@@ -70,8 +70,8 @@ npm run test
 - 本機 Docker build/run：
 
 ```bash
-docker build -t eventernote-dashboard .
-docker run -p 3003:80 eventernote-dashboard
+docker build -t event-dashboard .
+docker run -p 3003:80 event-dashboard
 ```
 
 ## 程式碼風格與規範
@@ -134,7 +134,7 @@ npm run build
 - Trigger：push 到 `main` 或 manual `workflow_dispatch`
 - Quality gates：`npm ci` 後依序執行 `npm run lint`、`npm run test`，通過才 build/push images。
 - Registry：GitHub Container Registry
-- Image：`ghcr.io/kitsunezu/eventernote-dashboard`
+- Image：`ghcr.io/kitsunezu/event-dashboard`
 - Tags：default branch 會推 `latest`，另外會推 `sha-*`
 - Coolify deploys the web, API, and PostgreSQL Compose services. The web listens on container port `80`.
 - Compose no longer joins `signoz-net` and has no collector address. It keeps `EVENTERNOTE_UPSTREAM=https://www.eventernote.com`.

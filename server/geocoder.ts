@@ -347,7 +347,7 @@ export class VenueGeocoder {
     url.searchParams.set('q', query)
     if (japaneseAddress) url.searchParams.set('countrycodes', 'jp')
     return nominatimCoordinates(await this.fetchJson(url, {
-      'User-Agent': 'eventernote-dashboard/1.0 (https://github.com/kitsunezu/eventernote-dashboard)',
+      'User-Agent': 'event-dashboard/1.0 (https://github.com/kitsunezu/event-dashboard)',
       'Accept-Language': 'ja,en;q=0.8',
     }), matches, venueSearch, venueSearch)
   }

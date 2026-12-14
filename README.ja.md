@@ -2,7 +2,7 @@
 
 [English](README.md) | [繁體中文](README.zh-TW.md) | 日本語
 
-Event Dashboard では、Eventernote と MyEventory の公開スケジュールや出演情報を確認できます。データ元を選び、ユーザー名を入力するかアーティストを検索して、タイムラインやレポートを開きます。
+Event Dashboard では、公開イベントスケジュールや出演情報を確認できます。データ元を選び、ユーザー名を入力するかアーティストを検索して、タイムラインやレポートを開きます。
 
 ## 現在の機能
 
@@ -35,9 +35,9 @@ Event Dashboard では、Eventernote と MyEventory の公開スケジュール�
 | パス | 用途 |
 |---|---|
 | / | Users または Actors を選ぶランディングページ |
-| /users/{userId} | 対象 Eventernote ユーザーのイベントビューアー |
-| /actors/{name}/{actorId} | 対象 Eventernote 声優・アーティストの出演イベントビューアー |
-| /report/actors/{name}/{actorId} | 対象 Eventernote 声優・アーティストの出演イベントレポート |
+| /users/{userId} | 指定ユーザーのイベントビューアー |
+| /actors/{name}/{actorId} | 指定声優・アーティストの出演イベントビューアー |
+| /report/actors/{name}/{actorId} | 指定声優・アーティストの出演イベントレポート |
 | /{userId} | 従来のユーザーイベントビューアー URL |
 
 ## 技術スタック
@@ -87,8 +87,8 @@ npm run test
 ビルド済み image は GitHub Container Registry で公開されています。
 
 ```bash
-docker pull ghcr.io/kitsunezu/eventernote-dashboard:latest
-docker pull ghcr.io/kitsunezu/eventernote-dashboard:api-latest
+docker pull ghcr.io/kitsunezu/event-dashboard:latest
+docker pull ghcr.io/kitsunezu/event-dashboard:api-latest
 ```
 
 ### docker-compose
@@ -98,8 +98,8 @@ Coolify の environment に `POSTGRES_PASSWORD` を設定してから、リポ�
 ### ローカルでのビルド
 
 ```bash
-docker build --target web -t eventernote-dashboard:web .
-docker build --target api -t eventernote-dashboard:api .
+docker build --target web -t event-dashboard:web .
+docker build --target api -t event-dashboard:api .
 ```
 
 Production workflow は両方の target を公開した後、Coolify の再デプロイを要求します。
@@ -118,7 +118,7 @@ EVENTERNOTE_HOST=www.eventernote.com
 現在のテストスイートでは、以下を含む utility と parsing ロジックを検証しています。
 
 - 日付のフォーマットとフィルタリング helper
-- Eventernote API と server-side parsing の動作
+- スケジュール API と server-side parsing の動作
 - Zustand store selector とフィルタリング動作
 
 テストの実行方法：
@@ -132,7 +132,7 @@ npm run test
 ```text
 src/
 ├── App.tsx             # ランディングページ／ビューアーフロー
-├── adapters/           # データベース backed Eventernote API adapter
+├── adapters/           # データベース backed スケジュール API adapter
 ├── components/         # ビューアーとレポート component
 ├── lib/                # 日付、localization、storage、report、OTel utility
 ├── store/              # Zustand スケジュール store

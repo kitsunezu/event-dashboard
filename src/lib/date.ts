@@ -40,6 +40,10 @@ function toDayjsLocale(locale: SupportedLocale): string {
   return locale
 }
 
+function hasDistinctEndTime(event: ScheduleEvent, start: dayjs.Dayjs, end: dayjs.Dayjs): boolean {
+  return Boolean(event.endAt) && end.isValid() && end.isAfter(start, 'minute')
+}
+
 export function formatEventTime(event: ScheduleEvent, locale: SupportedLocale = 'en'): string {
   if (event.allDay) {
     return locale === 'zh-Hant' ? '全天' : locale === 'ja' ? '終日' : 'All day'
@@ -47,6 +51,10 @@ export function formatEventTime(event: ScheduleEvent, locale: SupportedLocale = 
 
   const start = dayjs(event.startAt).locale(toDayjsLocale(locale))
   const end = dayjs(event.endAt).locale(toDayjsLocale(locale))
+  if (!hasDistinctEndTime(event, start, end)) {
+    return start.format('HH:mm')
+  }
+
   return `${start.format('HH:mm')} - ${end.format('HH:mm')}`
 }
 
@@ -68,6 +76,10 @@ export function formatDetailedRange(event: ScheduleEvent, locale: SupportedLocal
   }
 
   const end = dayjs(event.endAt).locale(toDayjsLocale(locale))
+  if (!hasDistinctEndTime(event, start, end)) {
+    return `${formatEventDate(event, locale)} · ${start.format('HH:mm')}`
+  }
+
   const separator = locale === 'zh-Hant' ? '至' : locale === 'ja' ? '〜' : 'to'
 
   return `${formatEventDate(event, locale)} · ${start.format('HH:mm')} ${separator} ${end.format('HH:mm')}`

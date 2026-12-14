@@ -1,7 +1,14 @@
 import dayjs from 'dayjs'
 import { describe, expect, it } from 'vitest'
 import type { ScheduleEvent } from '../types/events'
-import { colorForCategory, formatCountdown, getVisibleEvents, groupEventsByDay } from './date'
+import {
+  colorForCategory,
+  formatCountdown,
+  formatDetailedRange,
+  formatEventTime,
+  getVisibleEvents,
+  groupEventsByDay,
+} from './date'
 
 const events: ScheduleEvent[] = [
   {
@@ -58,5 +65,30 @@ describe('date helpers', () => {
 
   it('renders a useful countdown string', () => {
     expect(formatCountdown(events[0])).toContain('Starts in')
+  })
+
+  it('omits end time when endAt is missing or equals startAt', () => {
+    const sameTimeEvent: ScheduleEvent = {
+      ...events[1],
+      startAt: '2027-02-27T18:30:00',
+      endAt: '2027-02-27T18:30:00',
+    }
+    const emptyEndEvent: ScheduleEvent = {
+      ...events[1],
+      startAt: '2027-02-27T18:30:00',
+      endAt: '',
+    }
+    const rangeEvent: ScheduleEvent = {
+      ...events[1],
+      startAt: '2027-02-27T18:30:00',
+      endAt: '2027-02-27T21:00:00',
+    }
+
+    expect(formatEventTime(sameTimeEvent, 'zh-Hant')).toBe('18:30')
+    expect(formatDetailedRange(sameTimeEvent, 'zh-Hant')).toBe('2月27日 · 18:30')
+    expect(formatEventTime(emptyEndEvent, 'zh-Hant')).toBe('18:30')
+    expect(formatDetailedRange(emptyEndEvent, 'zh-Hant')).toBe('2月27日 · 18:30')
+    expect(formatEventTime(rangeEvent, 'zh-Hant')).toBe('18:30 - 21:00')
+    expect(formatDetailedRange(rangeEvent, 'zh-Hant')).toBe('2月27日 · 18:30 至 21:00')
   })
 })
